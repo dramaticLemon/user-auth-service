@@ -1,0 +1,33 @@
+package com.join.tab.dto;
+
+public class VerifyUserDto {
+	private String email;
+	private String verificationCode;
+
+	public VerifyUserDto() {
+	}
+
+	public VerifyUserDto(String email, String verificationCode) {
+		this.email = email;
+		this.verificationCode = verificationCode;
+	}
+
+	public String getEmail() {
+		return email;
+	}
+
+	public void setExail(String email) {
+		this.email = email;
+	}
+
+	public String getVerificationCode() {
+		return verificationCode;
+	}
+
+	public void setVerificationCode(String verificationCode) {
+		this.verificationCode = verificationCode;
+	}
+	
+	
+	
+}

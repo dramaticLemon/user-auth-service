@@ -1,0 +1,65 @@
+package com.join.tab;
+
+import java.util.Collection;
+import java.util.stream.Collectors;
+
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.userdetails.UserDetails;
+
+import com.join.tab.domain.User;
+
+public class CustomUserDetails implements UserDetails{
+	
+	private final User user;
+
+	public CustomUserDetails(User user) {
+		this.user = user;
+	}
+	
+	@Override
+    public Collection<? extends GrantedAuthority> getAuthorities() {
+        return user.getRoles().stream()
+                   .map(role -> new SimpleGrantedAuthority("ROLE_" + role.getName()))
+                   .collect(Collectors.toSet());
+    }
+
+	@Override
+    public String getPassword() {
+        return user.getHashPassword();
+    }
+
+    /**
+     * Возвращает почту пользователя так как она уникальная
+     */
+    @Override
+    public String getUsername() {
+        return user.getEmail(); // or user.getName()
+    }
+
+    @Override
+    public boolean isAccountNonExpired() {
+        return user.isAccountNonExpired();
+    }
+
+    @Override
+    public boolean isAccountNonLocked() {
+        return user.isAccountNonLocked();
+    }
+
+    @Override
+    public boolean isCredentialsNonExpired() {
+        return user.isCredentialsNonExpired();
+    }
+
+    @Override
+    public boolean isEnabled() {
+        return user.isEnabled();
+    }
+
+    public User getUser() {
+        return user;
+    }
+
+}
+
