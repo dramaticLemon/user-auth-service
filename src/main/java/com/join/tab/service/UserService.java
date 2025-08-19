@@ -9,7 +9,9 @@ import com.join.tab.repository.UserRepository;
 
 @Service
 public class UserService {
+    
     private final UserRepository userRepository;
+
     public UserService(UserRepository userRepository, EmailService emailService) {
         this.userRepository = userRepository;
     }

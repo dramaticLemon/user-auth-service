@@ -4,6 +4,9 @@ import java.time.LocalDateTime;
 import java.util.Optional;
 import java.util.Random;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -13,12 +16,18 @@ import com.join.tab.domain.User;
 import com.join.tab.dto.LoginUserDto;
 import com.join.tab.dto.RegisterUserDto;
 import com.join.tab.dto.VerifyUserDto;
+import com.join.tab.event.UserAuthenticatedEvent;
 import com.join.tab.repository.UserRepository;
+import com.join.tab.responses.LoginResponse;
 
 import jakarta.mail.MessagingException;
 
 @Service
 public class AuthenticationService {
+
+    private static final Logger log = LoggerFactory.getLogger(AuthenticationService.class);
+
+    private final ApplicationEventPublisher applicationEventPublisher;
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authenticationManager;
@@ -28,15 +37,33 @@ public class AuthenticationService {
             UserRepository userRepository,
             AuthenticationManager authenticationManager,
             PasswordEncoder passwordEncoder,
-            EmailService emailService
+            EmailService emailService,
+            ApplicationEventPublisher applicationEventPublisher
     ) {
         this.authenticationManager = authenticationManager;
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.emailService = emailService;
+        this.applicationEventPublisher = applicationEventPublisher;
     }
 
+    /**
+     * Registration user
+     * 
+     * set password to encode password
+     * set user.verification code (generate verification code)
+     * set user.expire-verivication code
+     * set user.enable to false until verification is compleat
+     * and send email
+     * @param input user data form registration (username, password ...)
+     * @return User object (*saved)
+     */
     public User signup(RegisterUserDto input) {
+        
+         if (userRepository.findByEmail(input.getEmail()).isPresent()) {
+                throw new RuntimeException("User with this email already exists");
+        }
+
         User user = new User(input.getUsername(), input.getEmail(), passwordEncoder.encode(input.getPassword()));
         user.setVerificationCode(generateVerificationCode());
         user.setVerificationCodeExpiresAt(LocalDateTime.now().plusMinutes(15));
@@ -45,13 +72,31 @@ public class AuthenticationService {
         return userRepository.save(user);
     }
 
-    public User authenticate(LoginUserDto input) {
+    /**
+     * Authenticate user (after registration and verify by email code)
+     * 
+     * ifExists user
+     * if User verification code by email
+     * 
+     * UsernamePsswordAuthenticationToken this is class present auth token in
+     * Spring Boot Secutiry
+     * AuthenticationManager as hight level interface finded provider -> DaoAuthenticationProvide,
+     * this provider check hashed password in database and taked plain password (LoginUserDto.getPassword()),
+     * also verify email 
+     * @param input email and plain password
+     * 
+     * @return
+     */
+    public LoginResponse authenticate(LoginUserDto input) {
+
         User user = userRepository.findByEmail(input.getEmail())
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
         if (!user.isEnabled()) {
             throw new RuntimeException("Account not verified. Please verify your account.");
         }
+
+        
         authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(
                         input.getEmail(),
@@ -59,29 +104,59 @@ public class AuthenticationService {
                 )
         );
 
-        return user;
+        UserAuthenticatedEvent event = new UserAuthenticatedEvent(this, user);
+        applicationEventPublisher.publishEvent(event);
+
+        return new LoginResponse(event.getAccessToken(), event.getRefreshToken());
     }
 
+    /**
+     * Comparison of verification codes and change of table field states.
+     * 
+     * Find user.It tries to find a user by their email
+     * Check uder. If the user is found, it proceeds.If not, th throw an error.
+     * Check code expiration. It check if the verification code is still valid.
+     * If the code has expired, it throws an error.
+     * Compare codes. It compares the provided verification code with the one saved
+     * for the users. Enable user: If the codes match, it sets the user's account to enabled (true), 
+     * clears the verification code and its expiration date, and saves the user.
+     * Handle errors: If the codes do not match, it throws an error.
+     * @param input
+     */
     public void verifyUser(VerifyUserDto input) {
         Optional<User> optionalUser = userRepository.findByEmail(input.getEmail());
+        
         if (optionalUser.isPresent()) {
+
             User user = optionalUser.get();
+
             if (user.getVerificationCodeExpiresAt().isBefore(LocalDateTime.now())) {
                 throw new RuntimeException("Verification code has expired");
             }
+
             if (user.getVerificationCode().equals(input.getVerificationCode())) {
                 user.setEnabled(true);
                 user.setVerificationCode(null);
                 user.setVerificationCodeExpiresAt(null);
                 userRepository.save(user);
+
             } else {
                 throw new RuntimeException("Invalid verification code");
             }
+            
         } else {
             throw new RuntimeException("User not found");
         }
     }
 
+    /**
+     * Resends a new verification code to the user's email.
+     * 
+     * It checs it he acoount is already enabled. If not, it generate
+     * a new code, sets a new expiration time, ansd sends an email.
+     * @param email The user's email address
+     *
+     */
     public void resendVerificationCode(String email) {
         Optional<User> optionalUser = userRepository.findByEmail(email);
         if (optionalUser.isPresent()) {
@@ -117,13 +192,12 @@ public class AuthenticationService {
         try {
             emailService.sendVerificationEmail(user.getEmail(), subject, htmlMessage);
         } catch (MessagingException e) {
-            // Handle email sending exception
-            e.printStackTrace();
+            log.error("Failed send email: {}", e.getMessage(), e);
         }
     }
 
 	/**
-	 * generate varification code from send email
+	 * generate varification code
 	 * @return
 	 */
     private String generateVerificationCode() {

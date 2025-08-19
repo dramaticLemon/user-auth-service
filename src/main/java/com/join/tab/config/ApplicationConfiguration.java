@@ -34,7 +34,13 @@ public class ApplicationConfiguration{
         return new BCryptPasswordEncoder();
     }
 	
-	 @Bean
+	/**
+	 * hight level interface (AuthenticationManager)
+	 * @param config
+	 * @return
+	 * @throws Exception
+	 */
+	@Bean
     public AuthenticationManager authenticationManager(AuthenticationConfiguration config) throws Exception {
         return config.getAuthenticationManager();
     }

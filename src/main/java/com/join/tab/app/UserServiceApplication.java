@@ -1,4 +1,4 @@
-package com.join.tab.user_service;
+package com.join.tab.app;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;

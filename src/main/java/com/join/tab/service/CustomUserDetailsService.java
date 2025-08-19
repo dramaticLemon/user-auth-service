@@ -12,6 +12,11 @@ import com.join.tab.CustomUserDetails;
 import com.join.tab.domain.User;
 import com.join.tab.repository.UserRepository;
 
+/**
+ * database tickets, find user by Email. If finded -> create ticket
+ * CustomerUserDetails and take Spring Security. If not finded throw
+ * error
+ */
 @Service
 public class CustomUserDetailsService implements UserDetailsService{
 

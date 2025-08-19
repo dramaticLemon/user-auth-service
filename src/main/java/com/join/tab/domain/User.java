@@ -241,6 +241,12 @@ public class User {
 		this.verificationExpirationCode = verificationExpirationCode;
 	}
 
+    public LocalDateTime getVerificationExpirationCode() {
+        return verificationExpirationCode;
+    }
 
+    public void setVerificationExpirationCode(LocalDateTime verificationExpirationCode) {
+        this.verificationExpirationCode = verificationExpirationCode;
+    }
 
 }

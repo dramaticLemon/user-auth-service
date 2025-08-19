@@ -22,19 +22,32 @@ public class JwtService {
     @Value("${security.jwt.secret-key}")
     private String secretKey;
 
-    @Value("${security.jwt.expiration-time}")
-    private Long jwtExpiration;
+    @Value("${security.jwt.expiration-time-access}")
+    private Long jwtExpirationAccess;
+
+	@Value("${security.jwt.expiration-time-refresh}")
+	private Long jwtExpirationRefresh;
+
+	// extract information 
 
 	/**
-	 * извлечение имени/почты из JWT
+	 * Назначение: Извлекает все claims (данные, пары ключ-значение) из JWT.
+	 * iss - кто выдал токен
+	 * sub - атрибут по которому нужно искать объект
+	 * ext - время истечение токена
 	 * 
-	 * jwt хранит subject(обычно username в данном случае email) в поле sub
-	 * Этот метод использует extractClaims и передает ссылку на функию Claims::getSubject
+	 * Создает парсер JWT с секретным ключом
+	 * Проверяет подпись токена.
+	 * Возвращает тело токена (Claims).
 	 * @param token
 	 * @return
 	 */
-    public String extractUsername(String token) {
-        return extractClaim(token, Claims::getSubject);
+    private Claims extractAllClaims(String token) {
+        return Jwts.parserBuilder()
+                .setSigningKey(getSignKey())
+                .build()
+                .parseClaimsJws(token)
+                .getBody();
     }
 
 	/**
@@ -54,20 +67,35 @@ public class JwtService {
     }
 
 	/**
-	 * создает JWT только с базовой информацией username
-	 * @param userDetails
+	 * extract name or email from jwt
+	 * 
+	 * {
+	 * 	other-field : value
+	 * 	sub : recorded-user-email !!!
+	 * 	other-field : value
+	 * }
+	 * 
+	 * @param token
 	 * @return
 	 */
-    public String generateToken(UserDetails userDetails) {
-        return generateToken(new HashMap<>(), userDetails);
+    public String extractUsername(String token) {
+        return extractClaim(token, Claims::getSubject);
     }
 
 	/**
-	 * генерация токена с дополнительной информацией
+	 * Назначение: Извлекает дату окончания срока действия токена.
+	 * 
+	 * Как работает: Использует метод extractClaim и обращается к Claims::getExpiration.
+	 * @param token
+	 * @return
 	 */
-    public String generateToken(Map<String, Object> extraClaims, UserDetails userDetails) {
-        return buildToken(extraClaims, userDetails, jwtExpiration);
+    private Date extractExpiration(String token) {
+        return extractClaim(token, Claims::getExpiration);
     }
+
+	// created token 
+
+	
 
 	/**
 	 * Основная функция для создания токена
@@ -122,34 +150,16 @@ public class JwtService {
         return extractExpiration(token).before(new Date());
     }
 
-	/**
-	 * Назначение: Извлекает дату окончания срока действия токена.
-	 * 
-	 * Как работает: Использует метод extractClaim и обращается к Claims::getExpiration.
-	 * @param token
-	 * @return
-	 */
-    private Date extractExpiration(String token) {
-        return extractClaim(token, Claims::getExpiration);
-    }
-
-	/**
-	 * Назначение: Извлекает все claims (данные) из JWT.
-	 * 
-	 * Создает парсер JWT с секретным ключом
-	 * Проверяет подпись токена.
-	 * Возвращает тело токена (Claims).
-	 * @param token
-	 * @return
-	 */
-    private Claims extractAllClaims(String token) {
-        return Jwts.parserBuilder()
-                .setSigningKey(getSignKey())
-                .build()
-                .parseClaimsJws(token)
-                .getBody();
-    }
-
+	public boolean isAccessToken(String token) {
+		String type = extractClaim(token, claims -> claims.get("token_type", String.class));
+		return "access".equals(type);
+	}
+	
+	public boolean isRefreshToken(String token) {
+		String type = extractClaim(token, claims -> claims.get("token_type", String.class));
+		return "refresh".equals(type);
+	}
+	
 	/**
 	 * Назначение: Генерирует объект Key для подписи JWT.
 	 * 
@@ -162,8 +172,37 @@ public class JwtService {
         return Keys.hmacShaKeyFor(keyBytes);
     }
 
-	public Long getExpirationTime() {
-		return jwtExpiration;
+	public Long getExpirationTimeAccess() {
+		return jwtExpirationAccess;
 	}
+
+	public Long getExpirationTimeRefresh() {
+		return jwtExpirationRefresh;
+	}
+
+
+	/**
+	 * Creare refresh token
+	 * Use this to get a new access token
+	 * @param userDetails
+	 * @return
+	 */
+	public String generateRefreshToken(UserDetails userDetails) {
+		Map<String, Object> claims = new HashMap<>();
+		claims.put("token_type", "refresh"); 
+		return buildToken(claims, userDetails, jwtExpirationRefresh);
+	}
+
+	/**
+	 * Create access token
+	 * @param userDetails
+	 * @return
+	 */
+	public String generateAccessToken(UserDetails userDetails) {
+		Map<String, Object> claims = new HashMap<>();
+		claims.put("token_type", "access");
+		return buildToken(claims, userDetails, jwtExpirationAccess);
+	}
+
 
 }

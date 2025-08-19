@@ -1,5 +1,6 @@
 package com.join.tab.controller;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -7,25 +8,28 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.join.tab.CustomUserDetails;
 import com.join.tab.domain.User;
 import com.join.tab.dto.LoginUserDto;
 import com.join.tab.dto.RegisterUserDto;
 import com.join.tab.dto.VerifyUserDto;
+import com.join.tab.event.RefreshTokenRequestEvent;
 import com.join.tab.responses.LoginResponse;
 import com.join.tab.service.AuthenticationService;
-import com.join.tab.service.JwtService;
+
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 
 @RequestMapping("/auth")
 @RestController
 public class AuthenticationController {
-    private final JwtService jwtService;
 
     private final AuthenticationService authenticationService;
+    private final ApplicationEventPublisher applicatoinEventPublisher;
 
-    public AuthenticationController(JwtService jwtService, AuthenticationService authenticationService) {
-        this.jwtService = jwtService;
+    public AuthenticationController(AuthenticationService authenticationService, ApplicationEventPublisher applicationEventPublisher) {
         this.authenticationService = authenticationService;
+        this.applicatoinEventPublisher = applicationEventPublisher;
     }
 
     @PostMapping("/signup")
@@ -34,13 +38,32 @@ public class AuthenticationController {
         return ResponseEntity.ok(registeredUser);
     }
 
+    /**
+     * take user info (email, password), verificate it
+     * Create access token and set to header
+     * Create refresh token, save to database and set to Cookie
+     * @param loginUserDto
+     * @param response
+     * @return
+     */
     @PostMapping("/login")
-    public ResponseEntity<LoginResponse> authenticate(@RequestBody LoginUserDto loginUserDto){
-        User authenticatedUser = authenticationService.authenticate(loginUserDto);
-        String jwtToken = jwtService.generateToken(new CustomUserDetails(authenticatedUser));
+    public ResponseEntity<LoginResponse> authenticate(
 
-        LoginResponse loginResponse = new LoginResponse(jwtToken, jwtService.getExpirationTime());
-        return ResponseEntity.ok(loginResponse);
+        @RequestBody LoginUserDto loginUserDto,
+        HttpServletResponse response){
+
+        LoginResponse loginResponse = authenticationService.authenticate(loginUserDto);
+        response.setHeader("Authorization", "Bearer " + loginResponse.getAccessToken());
+        response.setHeader("Access-Control-Expose-Headers", "Authorization");
+
+        Cookie refreshCookie = new Cookie("refresh-token", loginResponse.getRefreshToken());
+        refreshCookie.setHttpOnly(true);
+        refreshCookie.setSecure(true);
+        refreshCookie.setPath("/");
+        refreshCookie.setMaxAge(7 * 24 * 60 * 60);
+        response.addCookie(refreshCookie);
+
+        return ResponseEntity.ok().build();
     }
 
     @PostMapping("/verify")
@@ -61,5 +84,21 @@ public class AuthenticationController {
         } catch (RuntimeException e) {
             return ResponseEntity.badRequest().body(e.getMessage());
         }
+    }
+
+    /**
+     * Non accessable point. User cookie to take refresh token. Than udpate access token
+     * and refresh token into database
+     * @param request
+     * @param response
+     * @return
+     */
+    @PostMapping("/refresh")
+    public ResponseEntity<?> refreshToken(
+        HttpServletRequest request,
+        HttpServletResponse response) {
+            
+            applicatoinEventPublisher.publishEvent(new RefreshTokenRequestEvent(this, request, response));
+            return ResponseEntity.ok().build();
     }
 }

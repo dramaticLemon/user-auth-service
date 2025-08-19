@@ -9,6 +9,11 @@ import org.springframework.security.core.userdetails.UserDetails;
 
 import com.join.tab.domain.User;
 
+/**
+ * User dateilt like secutity ticket
+ * CustomUserDetails as ticket. Get infirmation from User object
+ * and fill field from Spring Security (user-email, and varificatoin password)
+ */
 public class CustomUserDetails implements UserDetails{
 	
 	private final User user;
@@ -30,7 +35,7 @@ public class CustomUserDetails implements UserDetails{
     }
 
     /**
-     * Возвращает почту пользователя так как она уникальная
+     * return user email     
      */
     @Override
     public String getUsername() {

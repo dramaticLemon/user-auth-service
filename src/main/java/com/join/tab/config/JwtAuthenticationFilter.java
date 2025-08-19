@@ -2,6 +2,8 @@ package com.join.tab.config;
 
 import java.io.IOException;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -21,6 +23,8 @@ import jakarta.validation.constraints.NotNull;
 
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
+
+	private static final Logger log = LoggerFactory.getLogger(JwtAuthenticationFilter.class);
 
     private final HandlerExceptionResolver handlerExceptionResolver;
     private final JwtService jwtService;
@@ -48,7 +52,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 			if (authHeader != null && authHeader.startsWith("Bearer ")) {
 				final String jwt = authHeader.substring(7);
 				final String userEmail = jwtService.extractUsername(jwt);
-				System.out.println(userEmail);
+
 				if (userEmail != null && SecurityContextHolder.getContext().getAuthentication() == null) {
 					UserDetails userDetails = this.userDetailsService.loadUserByUsername(userEmail);
 
@@ -62,12 +66,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 				}
 			}
 		} catch (Exception e) {
-			// Логирование ошибки и передача управления обработчику
+			log.error("Error into filter jwt: {}", e.getMessage(), e);
 			handlerExceptionResolver.resolveException(request, response, null, e);
-			return; // Останавливаем выполнение цепочки фильтров
+			return;
 		}
 
-		// Запрос всегда идет дальше, если нет исключения
 		filterChain.doFilter(request, response);
 	}
 }
