@@ -1,9 +1,14 @@
 package com.join.tab.domain;
 
+import java.util.HashSet;
 import java.util.Set;
+
+import com.join.tab.enums.RoleName;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -18,16 +23,17 @@ public class Role{
 	@GeneratedValue(strategy=GenerationType.AUTO)
 	private long id;
 
-	@Column(unique = true, nullable = false)
-    private String name;
+	@Enumerated(EnumType.STRING)
+	@Column(name="role_name", nullable=false, unique=true)
+    private RoleName name;
 
-	@ManyToMany(mappedBy = "roles")
-    private Set<User> users;
-
+	@ManyToMany(mappedBy="roles")
+	private Set<User> users = new HashSet<>();
+	
 	public Role() {
 	}
 
-	public Role(long id, String name, Set<User> users) {
+	public Role(long id, RoleName name, Set<User> users) {
 		this.id = id;
 		this.name = name;
 		this.users = users;
@@ -41,11 +47,11 @@ public class Role{
 		this.id = id;
 	}
 
-	public String getName() {
+	public RoleName getName() {
 		return name;
 	}
 
-	public void setName(String name) {
+	public void setName(RoleName name) {
 		this.name = name;
 	}
 

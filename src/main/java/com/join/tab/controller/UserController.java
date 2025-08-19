@@ -1,7 +1,5 @@
 package com.join.tab.controller;
 
-import java.util.List;
-
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -10,7 +8,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.join.tab.CustomUserDetails;
-import com.join.tab.domain.User;
+import com.join.tab.dto.UserDto;
 import com.join.tab.service.UserService;
 
 @RequestMapping("/users")
@@ -23,17 +21,15 @@ public class UserController {
         this.userService = userService;
     }
 
+    /**
+     * metainformation about user ser field User Dto
+     * @return
+     */
     @GetMapping("/me")
-    public ResponseEntity<User> authenticatedUser() {
+    public ResponseEntity<UserDto> authenticatedUser() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         CustomUserDetails userDetails = (CustomUserDetails) authentication.getPrincipal();
-		User currentUserObject = userDetails.getUser();
-        return ResponseEntity.ok(currentUserObject);
+        return ResponseEntity.ok(userService.getCurrentUser(userDetails));
     }
 
-    @GetMapping("/")
-    public ResponseEntity<List<User>> allUsers() {
-        List <User> users = userService.allUsers();
-        return ResponseEntity.ok(users);
-    }
 }

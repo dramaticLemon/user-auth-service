@@ -10,6 +10,7 @@ import com.join.tab.CustomUserDetails;
 import com.join.tab.domain.RefreshToken;
 import com.join.tab.domain.User;
 import com.join.tab.event.UserAuthenticatedEvent;
+import com.join.tab.repository.UserRepository;
 import com.join.tab.service.JwtService;
 import com.join.tab.service.RefreshTokenService;
 
@@ -18,10 +19,16 @@ public class TokenGenerationListener{
 
 	private final RefreshTokenService refreshTokenService;
 	private final JwtService jwtService;
+	private final UserRepository userRepository;
 	
-	public TokenGenerationListener(JwtService jwtService, RefreshTokenService refreshTokenService) {
+	public TokenGenerationListener(
+		JwtService jwtService,
+		RefreshTokenService refreshTokenService,
+		UserRepository userRepository
+		) {
 		this.refreshTokenService = refreshTokenService;
 		this.jwtService = jwtService;
+		this.userRepository = userRepository;
 	}
 	
 	@EventListener
@@ -39,6 +46,9 @@ public class TokenGenerationListener{
 		LocalDateTime expireTime = LocalDateTime.now().plus(jwtService.getExpirationTimeRefresh(), ChronoUnit.MILLIS);
 
 		refreshTokenService.saveNewToken(user, refreshToken, expireTime);
+
+		user.setLastLogin(LocalDateTime.now());
+        userRepository.save(user);
 
 		event.setAccessToken(accessToken);
 		event.setRefreshToken(refreshToken);

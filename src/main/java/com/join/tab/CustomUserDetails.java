@@ -22,11 +22,18 @@ public class CustomUserDetails implements UserDetails{
 		this.user = user;
 	}
 	
+    /**
+     * Ключевой метод интерфейса
+     * Spring Security при авторизации-аунтетификации должен знать
+     * какие права и роли есть у пользователя
+     * На основании этого решается, может ли пользователь получить 
+     * доступ к разрешенному эндпоинту 
+     */
 	@Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
         return user.getRoles().stream()
-                   .map(role -> new SimpleGrantedAuthority("ROLE_" + role.getName()))
-                   .collect(Collectors.toSet());
+                .map(role -> new SimpleGrantedAuthority(role.getName().name()))
+                .collect(Collectors.toList());
     }
 
 	@Override

@@ -12,11 +12,14 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import com.join.tab.domain.Role;
 import com.join.tab.domain.User;
 import com.join.tab.dto.LoginUserDto;
 import com.join.tab.dto.RegisterUserDto;
 import com.join.tab.dto.VerifyUserDto;
+import com.join.tab.enums.RoleName;
 import com.join.tab.event.UserAuthenticatedEvent;
+import com.join.tab.repository.RoleRepository;
 import com.join.tab.repository.UserRepository;
 import com.join.tab.responses.LoginResponse;
 
@@ -27,6 +30,7 @@ public class AuthenticationService {
 
     private static final Logger log = LoggerFactory.getLogger(AuthenticationService.class);
 
+    private final RoleRepository roleRepository;
     private final ApplicationEventPublisher applicationEventPublisher;
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
@@ -38,13 +42,15 @@ public class AuthenticationService {
             AuthenticationManager authenticationManager,
             PasswordEncoder passwordEncoder,
             EmailService emailService,
-            ApplicationEventPublisher applicationEventPublisher
+            ApplicationEventPublisher applicationEventPublisher,
+            RoleRepository roleRepository
     ) {
         this.authenticationManager = authenticationManager;
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.emailService = emailService;
         this.applicationEventPublisher = applicationEventPublisher;
+        this.roleRepository = roleRepository;
     }
 
     /**
@@ -65,10 +71,16 @@ public class AuthenticationService {
         }
 
         User user = new User(input.getUsername(), input.getEmail(), passwordEncoder.encode(input.getPassword()));
-        user.setVerificationCode(generateVerificationCode());
-        user.setVerificationCodeExpiresAt(LocalDateTime.now().plusMinutes(15));
-        user.setEnabled(false);
-        sendVerificationEmail(user);
+        // user.setVerificationCode(generateVerificationCode());
+        // user.setVerificationCodeExpiresAt(LocalDateTime.now().plusMinutes(15));
+        user.setEnabled(true); // TODO: change to false when ucomment upper comment
+        
+        Role userRole = roleRepository.findByName(RoleName.ROLE_USER)
+            .orElseThrow(() -> new RuntimeException("Role USER not found"));
+        user.getRoles().add(userRole);
+
+        // sendVerificationEmail(user);
+
         return userRepository.save(user);
     }
 

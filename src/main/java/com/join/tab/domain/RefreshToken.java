@@ -2,6 +2,9 @@ package com.join.tab.domain;
 
 import java.time.LocalDateTime;
 
+import org.hibernate.annotations.OnDelete;
+import org.hibernate.annotations.OnDeleteAction;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -25,6 +28,7 @@ public class RefreshToken{
 
 	@ManyToOne(fetch=FetchType.LAZY)
 	@JoinColumn(name="user_id", nullable=false)
+	@OnDelete(action=OnDeleteAction.CASCADE)
 	private User user;
 	
 	@Column(name = "created_at", nullable = false, updatable = false)

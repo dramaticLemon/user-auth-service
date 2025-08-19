@@ -1,6 +1,7 @@
 package com.join.tab.domain;
 
 import java.time.LocalDateTime;
+import java.util.HashSet;
 import java.util.Set;
 
 import org.hibernate.annotations.CreationTimestamp;
@@ -56,7 +57,7 @@ public class User {
        joinColumns = @JoinColumn(name="user_id"),
        inverseJoinColumns = @JoinColumn(name="role_id")
     )
-    private Set<Role> roles;
+    private Set<Role> roles = new HashSet<>();
     
     @Column(name = "created_at", updatable = false, nullable = false)
     @CreationTimestamp
