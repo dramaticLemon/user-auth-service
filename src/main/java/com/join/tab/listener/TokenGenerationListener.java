@@ -45,7 +45,7 @@ public class TokenGenerationListener{
 		refreshTokenEntity.setUser(user);
 		LocalDateTime expireTime = LocalDateTime.now().plus(jwtService.getExpirationTimeRefresh(), ChronoUnit.MILLIS);
 
-		refreshTokenService.saveNewToken(user, refreshToken, expireTime);
+		refreshTokenService.saveNewToken(user, refreshToken, expireTime); // save refresh token to database
 
 		user.setLastLogin(LocalDateTime.now());
         userRepository.save(user);

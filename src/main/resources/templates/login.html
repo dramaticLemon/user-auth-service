@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Login</title>
+</head>
+<body>
+<h2>Вход</h2>
+<form id="loginForm">
+    <input type="email" id="email" placeholder="Email" required>
+    <input type="password" id="password" placeholder="Пароль" required>
+    <button type="submit">Войти</button>
+</form>
+
+<script>
+	document.getElementById('loginForm').addEventListener('submit', async function e(e) {
+		e.preventDefault();
+
+		const email = document.getElementById('email').value;
+		const password = document.getElementById('password').value;
+		
+
+		try {
+			const response = await fetch('/auth/login', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json'},
+				body: JSON.stringify( {email, password})
+			});
+
+			const data = await response.json();
+
+			console.log('response', response);
+			console.log('data', data);
+
+			if (response.ok) {
+				localStorage.setItem('accessToken', data.accessToken);
+				window.location.href = '/auth/home';
+			} else {
+				alert(data.error);
+			}
+			 
+		} catch(err) {
+			console.error(err);
+		}
+	});
+</script>
+</body>
+</html>

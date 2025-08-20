@@ -15,8 +15,8 @@ import org.springframework.stereotype.Service;
 import com.join.tab.domain.Role;
 import com.join.tab.domain.User;
 import com.join.tab.dto.LoginUserDto;
-import com.join.tab.dto.RegisterUserDto;
 import com.join.tab.dto.VerifyUserDto;
+import com.join.tab.dto.form.SignupFormDto;
 import com.join.tab.enums.RoleName;
 import com.join.tab.event.UserAuthenticatedEvent;
 import com.join.tab.repository.RoleRepository;
@@ -64,7 +64,7 @@ public class AuthenticationService {
      * @param input user data form registration (username, password ...)
      * @return User object (*saved)
      */
-    public User signup(RegisterUserDto input) {
+    public User signup(SignupFormDto input) {
         
          if (userRepository.findByEmail(input.getEmail()).isPresent()) {
                 throw new RuntimeException("User with this email already exists");

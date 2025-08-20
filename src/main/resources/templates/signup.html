@@ -1,0 +1,40 @@
+<form th:action="@{/auth/signup}" th:object="${registerUser}" method="post">
+    
+    <div>
+        <label>Имя пользователя:</label>
+        <input type="text" th:field="*{username}" placeholder="Введите имя пользователя" required minlength="2" maxlength="50"/>
+        <div th:if="${#fields.hasErrors('username')}" th:errors="*{username}"></div>
+    </div>
+
+    <div>
+        <label>Email:</label>
+        <input type="email" th:field="*{email}" placeholder="Введите email" required/>
+        <div th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></div>
+    </div>
+
+    <div>
+        <label>Пароль:</label>
+        <input type="password" th:field="*{password}" placeholder="Введите пароль" required/>
+        <div th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></div>
+    </div>
+
+    <div>
+        <label>Имя:</label>
+        <input type="text" th:field="*{firstName}" placeholder="Введите имя" maxlength="50"/>
+        <div th:if="${#fields.hasErrors('firstName')}" th:errors="*{firstName}"></div>
+    </div>
+
+    <div>
+        <label>Фамилия:</label>
+        <input type="text" th:field="*{lastName}" placeholder="Введите фамилию" maxlength="50"/>
+        <div th:if="${#fields.hasErrors('lastName')}" th:errors="*{lastName}"></div>
+    </div>
+
+    <div>
+        <button type="submit">Зарегистрироваться</button>
+    </div>
+
+    <!-- Общие ошибки регистрации -->
+    <div th:if="${registrationError}" th:text="${registrationError}"></div>
+
+</form>

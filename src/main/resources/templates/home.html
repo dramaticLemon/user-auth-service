@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Home</title>
+</head>
+<body>
+  <h1>Welcome to Home Page</h1>
+  <div id="user-data"></div>
+
+  <script>
+    async function loadProtectedData() {
+
+      const token = localStorage.getItem('accessToken');
+
+      if (!token) {
+        document.getElementById('user-data').innerText = 'Yout not authorization';
+        return;
+      }
+
+      try {
+        const response = await fetch('/auth/protected-data', {
+          headers: { 'Authorization': 'Bearer ' + token }
+        });
+
+        if (response.ok) {
+          const data = await response.json();
+          document.getElementById('user-data').innerText = JSON.stringify(data, null, 2);
+        } else if (response.status === 403) {
+          document.getElementById('user-data').innerText = 'acess it porohibited';
+        } else {
+          document.getElementById('user-data').innerText = 'Error load data (' + response.status + ')';
+        }
+      } catch (err) {
+        console.error(err);
+        document.getElementById('user-data').innerText = 'Network error';
+      }
+    }
+
+    loadProtectedData();
+  </script>
+</body>
+</html>

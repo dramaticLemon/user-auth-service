@@ -84,6 +84,10 @@ public class User {
     @Column(name="verification_expiration")
     private LocalDateTime verificationExpirationCode;
     
+    // токен выпущен после
+    @Column(name="token_issued_after")
+    private LocalDateTime tokenIssuedAfter = LocalDateTime.now();
+
     public User () {
     }
 
@@ -249,5 +253,15 @@ public class User {
     public void setVerificationExpirationCode(LocalDateTime verificationExpirationCode) {
         this.verificationExpirationCode = verificationExpirationCode;
     }
+
+	public LocalDateTime getTokenIssuedAfter() {
+		return tokenIssuedAfter;
+	}
+
+	public void setTokenIssuedAfter(LocalDateTime tokenIssuedAfter) {
+		this.tokenIssuedAfter = tokenIssuedAfter;
+	}
+
+    
 
 }

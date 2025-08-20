@@ -34,8 +34,8 @@ public class SecurityConfiguration {
         http
                 .csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(authorize -> authorize
-                        .requestMatchers("/auth/**", "/error", "/auth/refresh").permitAll()
-                        .requestMatchers("/admin/**").authenticated()
+                        .requestMatchers("/auth/login", "/auth/signup", "/error", "/auth/refresh", "/auth/home").permitAll()
+                        .requestMatchers("/auth/protected-data", "/auth/home").authenticated()
                         .anyRequest().authenticated()
                 )
                 .sessionManagement(session -> session

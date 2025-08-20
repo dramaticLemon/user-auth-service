@@ -49,9 +49,18 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 		final String authHeader = request.getHeader("Authorization");
 
 		try {
-			if (authHeader != null && authHeader.startsWith("Bearer ")) {
-				final String jwt = authHeader.substring(7);
-				final String userEmail = jwtService.extractUsername(jwt);
+				log.info("Authorization header: {}", authHeader);
+
+				if (authHeader != null && authHeader.startsWith("Bearer ")) {
+					
+					final String jwt = authHeader.substring(7);
+
+					log.info("JWT: {}", jwt);
+
+					final String userEmail = jwtService.extractUsername(jwt);
+
+					log.info("Extracted username: {}", userEmail);
+
 
 				if (userEmail != null && SecurityContextHolder.getContext().getAuthentication() == null) {
 					UserDetails userDetails = this.userDetailsService.loadUserByUsername(userEmail);
